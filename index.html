@@ -2716,6 +2716,47 @@ body.idle #player-color-glow{
     min-height:62px;
   }
 }
+
+/* Animated now-playing lyrics experience */
+#player-secondary-actions #player-lyrics-button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 16px;border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);border-radius:999px;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.035)),rgba(255,255,255,.035));color:#fff;font-weight:700;cursor:pointer;box-shadow:0 0 22px color-mix(in srgb,var(--accent) 12%,transparent);transition:transform .25s var(--ease),background .25s,border-color .25s,box-shadow .25s}
+#player-secondary-actions #player-lyrics-button:hover{transform:translateY(-2px);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 23%,rgba(255,255,255,.08));box-shadow:0 8px 28px color-mix(in srgb,var(--accent) 22%,transparent)}
+#player-lyrics-button svg{width:17px;height:17px;fill:currentColor}
+.lyrics-live-dot,.lyrics-footer-pulse{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);animation:lyricsPulse 1.4s ease-in-out infinite}
+@keyframes lyricsPulse{0%,100%{opacity:.45;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
+#screen-lyrics{z-index:40;isolation:isolate;padding:calc(22px + env(safe-area-inset-top)) clamp(20px,5vw,64px) calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 5%,color-mix(in srgb,var(--lyrics-accent,var(--accent)) 25%,transparent),transparent 48%),linear-gradient(160deg,#111 0%,#080808 58%,#050505 100%)}
+#screen-lyrics::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.35;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,black,transparent 78%)}
+.lyrics-ambient{position:fixed;z-index:-1;width:42vw;height:42vw;max-width:520px;max-height:520px;border-radius:50%;filter:blur(95px);opacity:.16;pointer-events:none;animation:lyricsFloat 12s ease-in-out infinite alternate}
+.ambient-one{top:12%;left:-12%;background:var(--lyrics-accent,var(--accent))}.ambient-two{right:-15%;bottom:4%;background:#7454ff;animation-delay:-5s}
+@keyframes lyricsFloat{from{transform:translate3d(0,-12px,0) scale(.9)}to{transform:translate3d(28px,24px,0) scale(1.12)}}
+.lyrics-shell{position:relative;width:min(900px,100%);min-height:100%;margin:0 auto;display:flex;flex-direction:column}
+.lyrics-heading{gap:15px;margin-bottom:clamp(22px,5vh,48px)}
+#lyrics-back{display:grid;place-items:center;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);backdrop-filter:blur(16px);transition:transform .2s,background .2s}
+#lyrics-back:hover{transform:translateX(-3px);background:rgba(255,255,255,.13)}
+#lyrics-back svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lyrics-heading-copy span{font:9px "Space Mono",monospace;letter-spacing:2px;color:var(--lyrics-accent,var(--accent))}
+.lyrics-heading-copy h2{margin:3px 0 0;font-size:clamp(22px,3vw,30px);letter-spacing:-.7px}
+.lyrics-heading-spacer{flex:1}
+.lyrics-equalizer{height:25px;display:flex;align-items:center;gap:3px}
+.lyrics-equalizer i{display:block;width:3px;height:8px;border-radius:9px;background:var(--lyrics-accent,var(--accent));animation:lyricsBars .75s ease-in-out infinite alternate}
+.lyrics-equalizer i:nth-child(2){height:18px;animation-delay:-.4s}.lyrics-equalizer i:nth-child(3){height:12px;animation-delay:-.2s}.lyrics-equalizer i:nth-child(4){height:21px;animation-delay:-.55s}.lyrics-equalizer i:nth-child(5){height:10px;animation-delay:-.3s}
+@keyframes lyricsBars{to{transform:scaleY(.35);opacity:.55}}
+#lyrics-track{gap:14px;margin:0;padding:13px 16px;border:1px solid rgba(255,255,255,.09);border-radius:20px;background:rgba(255,255,255,.055);backdrop-filter:blur(18px);box-shadow:0 15px 40px rgba(0,0,0,.18)}
+#lyrics-art{width:54px;height:54px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.lyrics-track-copy{min-width:0;flex:1}
+#lyrics-track-title{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lyrics-track-artist{font-size:12px}
+.lyrics-track-playing{display:flex;align-items:center;gap:6px;font:9px "Space Mono",monospace;letter-spacing:1px;color:var(--lyrics-accent,var(--accent))}
+.lyrics-track-playing i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;animation:lyricsPulse 1s infinite}
+#lyrics-status{margin:20px 2px 6px;font:10px "Space Mono",monospace;letter-spacing:.7px;text-transform:uppercase}
+.lyrics-stage{position:relative;flex:1;min-height:300px;overflow:hidden;mask-image:linear-gradient(to bottom,transparent 0%,black 14%,black 84%,transparent 100%)}
+#lyrics-lines{min-height:100%;justify-content:center;gap:18px;padding:50px 4px 70px}
+.lyric-line{width:100%;font-size:clamp(25px,4.2vw,43px);line-height:1.2;letter-spacing:-1.1px;color:rgba(255,255,255,.24);opacity:.75;transform:translateX(0) scale(.96);filter:blur(.2px);transition:color .45s,transform .55s var(--ease),opacity .45s,filter .45s,text-shadow .45s}
+.lyric-line.past{color:rgba(255,255,255,.48);opacity:.82}
+.lyric-line.active{color:#fff;opacity:1;transform:translateX(8px) scale(1.015);filter:none;text-shadow:0 0 32px color-mix(in srgb,var(--lyrics-accent,var(--accent)) 42%,transparent)}
+.lyrics-footer{display:flex;align-items:center;justify-content:center;gap:9px;padding:12px 0 2px;color:rgba(255,255,255,.35);font:9px "Space Mono",monospace;letter-spacing:1.6px}
+@media(max-width:700px){#player-secondary-actions{gap:5px}#player-secondary-actions #player-lyrics-button{padding:9px 12px;font-size:12px}#screen-lyrics{padding-left:18px;padding-right:18px}.lyrics-heading{margin-bottom:25px}.lyrics-stage{min-height:44vh}#lyrics-lines{gap:17px;padding-top:42px}.lyric-line{font-size:clamp(25px,7vw,34px);line-height:1.22}}
+@media(prefers-reduced-motion:reduce){.lyrics-ambient,.lyrics-equalizer i,.lyrics-live-dot,.lyrics-footer-pulse{animation:none}.lyric-line,#lyrics-back,#player-secondary-actions #player-lyrics-button{transition:none}}
+
 </style>
 
 </head>
@@ -2806,6 +2847,10 @@ body.idle #player-color-glow{
         <div id="player-secondary-actions">
           <button id="playlist-button">☰ &nbsp; Vælg playliste</button>
           <button id="queue-button" type="button">☷ &nbsp; Kø</button>
+          <button id="player-lyrics-button" type="button" aria-label="Åbn sangtekster">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.2a3.5 3.5 0 1 1-2-3.16V6.2l10-2.5v10.5a3.5 3.5 0 1 1-2-3.16V3l-6 1.5Z"/></svg>
+            Sangtekster <span class="lyrics-live-dot"></span>
+          </button>
         </div>
       </div>
     </div>
@@ -5785,17 +5830,21 @@ if ("serviceWorker" in navigator) {
 
 
 <div id="screen-lyrics" aria-label="Sangtekster">
+  <div class="lyrics-ambient ambient-one"></div><div class="lyrics-ambient ambient-two"></div>
   <div class="lyrics-shell">
     <div class="lyrics-heading">
-      <button id="lyrics-back" aria-label="Tilbage">‹</button>
-      <h2>Sangtekster</h2>
+      <button id="lyrics-back" aria-label="Tilbage til afspilleren"><svg viewBox="0 0 24 24"><path d="m15.5 4-8 8 8 8"/></svg></button>
+      <div class="lyrics-heading-copy"><span>SPILLER NU</span><h2>Sangtekster</h2></div>
+      <div class="lyrics-heading-spacer"></div><div class="lyrics-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     </div>
     <div id="lyrics-track">
       <img id="lyrics-art" alt="">
-      <div><div id="lyrics-track-title">Ingen sang afspilles</div><div id="lyrics-track-artist">Start en sang på Spotify</div></div>
+      <div class="lyrics-track-copy"><div id="lyrics-track-title">Ingen sang afspilles</div><div id="lyrics-track-artist">Start en sang på Spotify</div></div>
+      <span class="lyrics-track-playing"><i></i> LIVE</span>
     </div>
     <div id="lyrics-status">Venter på den sang, der afspilles…</div>
-    <div id="lyrics-lines"><div id="lyrics-empty">Afspil en sang, så prøver Speakerfy at finde synkroniserede sangtekster.</div></div>
+    <div class="lyrics-stage"><div id="lyrics-lines"><div id="lyrics-empty">Afspil en sang, så prøver Speakerfy at finde synkroniserede sangtekster.</div></div></div>
+    <div class="lyrics-footer"><span class="lyrics-footer-pulse"></span> SYNKRONISERET MED SPOTIFY</div>
   </div>
 </div>
 
@@ -5812,7 +5861,11 @@ if ("serviceWorker" in navigator) {
   refreshTrack(true);
  }
  $('quick-lyrics')?.addEventListener('click',open);
- $('lyrics-back')?.addEventListener('click',()=>{screen.classList.remove('active');if(typeof window.speakerfyHome==='function')window.speakerfyHome();});
+  $('player-lyrics-button')?.addEventListener('click',open);
+  $('lyrics-back')?.addEventListener('click',()=>{
+   screen.classList.remove('active');
+   if(typeof window.speakerfyPlayer==='function')window.speakerfyPlayer();
+  });
  function moodColor(name){
   const t=(name||'').toLowerCase();
   if(/sad|alone|night|blue|rain|hurt|cry/.test(t))return '#568cff';
