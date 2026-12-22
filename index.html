@@ -6050,7 +6050,8 @@ $('lyrics-back')?.addEventListener('click',event=>{
  }
  function syncLine(){
   if(!screen.classList.contains('active')||!timed.length)return;
-  const seconds=(Number(window.position)||0)/1000;
+  const LYRICS_LEAD_MS=250; // Vis teksten 250 ms før Spotify-positionen.
+  const seconds=((Number(window.position)||0)+LYRICS_LEAD_MS)/1000;
   let next=-1;for(let i=0;i<timed.length;i++){if(timed[i].time<=seconds)next=i;else break;}
   if(next===active){paintPlayback();return;}active=next;
   const nodes=lines.querySelectorAll('.lyric-line');
