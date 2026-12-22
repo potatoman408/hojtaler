@@ -2757,6 +2757,27 @@ body.idle #player-color-glow{
 @media(max-width:700px){#player-secondary-actions{gap:5px}#player-secondary-actions #player-lyrics-button{padding:9px 12px;font-size:12px}#screen-lyrics{padding-left:18px;padding-right:18px}.lyrics-heading{margin-bottom:25px}.lyrics-stage{min-height:44vh}#lyrics-lines{gap:17px;padding-top:42px}.lyric-line{font-size:clamp(25px,7vw,34px);line-height:1.22}}
 @media(prefers-reduced-motion:reduce){.lyrics-ambient,.lyrics-equalizer i,.lyrics-live-dot,.lyrics-footer-pulse{animation:none}.lyric-line,#lyrics-back,#player-secondary-actions #player-lyrics-button{transition:none}}
 
+
+/* Immersive lyric focus and playback controls */
+#lyrics-play-toggle{width:44px;height:44px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.15);border-radius:50%;background:rgba(255,255,255,.09);color:#fff;cursor:pointer;backdrop-filter:blur(16px);transition:transform .25s,background .25s,box-shadow .25s}
+#lyrics-play-toggle:hover{transform:scale(1.09);background:color-mix(in srgb,var(--lyrics-accent,var(--accent)) 35%,rgba(255,255,255,.1));box-shadow:0 0 25px color-mix(in srgb,var(--lyrics-accent,var(--accent)) 35%,transparent)}
+#lyrics-play-toggle svg{width:18px;height:18px;fill:currentColor}
+#lyrics-play-toggle .lyrics-play-icon{display:block}#lyrics-play-toggle .lyrics-pause-icon{display:none}
+#lyrics-play-toggle.is-playing .lyrics-play-icon{display:none}#lyrics-play-toggle.is-playing .lyrics-pause-icon{display:block}
+.lyrics-stage{display:flex;align-items:center;justify-content:center;min-height:clamp(280px,48vh,560px);perspective:900px}
+#lyrics-lines{width:100%;height:100%;min-height:clamp(280px,48vh,560px);display:flex;align-items:center;justify-content:center;position:relative;padding:0 12px;gap:0;mask-image:none}
+#lyrics-lines .lyric-line{position:absolute;inset:50% auto auto 50%;width:100%;max-width:820px;transform:translate(-50%,-50%) scale(.94);opacity:0;visibility:hidden;pointer-events:none;border:0;background:transparent;text-align:center;padding:18px 10px;font-size:clamp(30px,5.5vw,62px);font-weight:800;line-height:1.13;letter-spacing:-1.8px;color:rgba(255,255,255,.22);text-shadow:0 8px 35px rgba(0,0,0,.22);transition:opacity .42s ease,transform .58s cubic-bezier(.2,.8,.2,1),filter .42s;filter:blur(8px)}
+#lyrics-lines .lyric-line.active{visibility:visible;pointer-events:auto;opacity:1;transform:translate(-50%,-50%) scale(1);color:#fff;filter:blur(0);text-shadow:0 0 36px color-mix(in srgb,var(--lyrics-accent,var(--accent)) 50%,transparent)}
+#lyrics-lines .lyric-line.past,#lyrics-lines .lyric-line.future{visibility:hidden;opacity:0}
+#lyrics-lines .lyric-line.lyric-enter{animation:lyricPop .58s cubic-bezier(.16,1,.3,1) both}
+@keyframes lyricPop{0%{opacity:0;transform:translate(-50%,-42%) scale(.86);filter:blur(12px)}65%{opacity:1;transform:translate(-50%,-52%) scale(1.025);filter:blur(0)}100%{opacity:1;transform:translate(-50%,-50%) scale(1);filter:blur(0)}}
+.lyrics-stage::before,.lyrics-stage::after{content:"";position:absolute;left:50%;top:50%;width:min(68vw,520px);aspect-ratio:1;border:1px solid color-mix(in srgb,var(--lyrics-accent,var(--accent)) 18%,transparent);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:lyricsOrbit 9s linear infinite}
+.lyrics-stage::after{width:min(48vw,360px);animation-duration:14s;animation-direction:reverse;border-style:dashed;opacity:.65}
+@keyframes lyricsOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.lyrics-ambient{opacity:.24;filter:blur(110px);animation:lyricsFloat 8s ease-in-out infinite alternate}
+@media(max-width:700px){#lyrics-play-toggle{width:42px;height:42px}#lyrics-lines .lyric-line{font-size:clamp(30px,8vw,48px);letter-spacing:-1px;padding:12px 4px}.lyrics-stage,#lyrics-lines{min-height:42vh}.lyrics-stage::before{width:78vw}.lyrics-stage::after{width:58vw}}
+@media(prefers-reduced-motion:reduce){#lyrics-lines .lyric-line,.lyrics-stage::before,.lyrics-stage::after{animation:none;transition:none}}
+
 </style>
 
 </head>
@@ -3366,6 +3387,7 @@ function updatePlayer(state){
   duration = state.duration;
   window.position = position;
   window.duration = duration;
+  window.isPlaying = !state.paused;
 
   el.title.textContent = track.name;
   el.artist.textContent = track.artists.map(a => a.name).join(", ");
@@ -5835,7 +5857,12 @@ if ("serviceWorker" in navigator) {
     <div class="lyrics-heading">
       <button id="lyrics-back" aria-label="Tilbage til afspilleren"><svg viewBox="0 0 24 24"><path d="m15.5 4-8 8 8 8"/></svg></button>
       <div class="lyrics-heading-copy"><span>SPILLER NU</span><h2>Sangtekster</h2></div>
-      <div class="lyrics-heading-spacer"></div><div class="lyrics-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="lyrics-heading-spacer"></div>
+      <button id="lyrics-play-toggle" type="button" aria-label="Start sangen">
+        <svg class="lyrics-pause-icon" viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>
+        <svg class="lyrics-play-icon" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>
+      </button>
+      <div class="lyrics-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     </div>
     <div id="lyrics-track">
       <img id="lyrics-art" alt="">
@@ -5862,7 +5889,21 @@ if ("serviceWorker" in navigator) {
  }
  $('quick-lyrics')?.addEventListener('click',open);
   $('player-lyrics-button')?.addEventListener('click',open);
-  $('lyrics-back')?.addEventListener('click',()=>{
+  
+  const playToggle=$('lyrics-play-toggle');
+  function paintPlayback(){
+   const playing=!!window.isPlaying;
+   playToggle?.classList.toggle('is-playing',playing);
+   playToggle?.setAttribute('aria-label',playing?'Sæt sang på pause':'Start sangen');
+  }
+  playToggle?.addEventListener('click',()=>{
+   if(!window.spotifyPlayer?.togglePlay)return;
+   window.spotifyPlayer.togglePlay();
+   window.isPlaying=!window.isPlaying;
+   paintPlayback();
+  });
+  paintPlayback();
+$('lyrics-back')?.addEventListener('click',()=>{
    screen.classList.remove('active');
    if(typeof window.speakerfyPlayer==='function')window.speakerfyPlayer();
   });
@@ -5885,8 +5926,8 @@ if ("serviceWorker" in navigator) {
  }
  function render(){
   lines.innerHTML='';active=-1;
-  if(timed.length){timed.forEach((item,index)=>{const b=document.createElement('button');b.className='lyric-line';b.type='button';b.textContent=item.text;b.addEventListener('click',()=>{if(window.spotifyPlayer?.seek)window.spotifyPlayer.seek(Math.round(item.time*1000));});lines.appendChild(b);});status.textContent='Synkroniseret med Spotify';return;}
-  if(plain){const p=document.createElement('div');p.id='lyrics-empty';p.textContent=plain;lines.appendChild(p);status.textContent='Sangtekster – uden tidsstempler';return;}
+  if(timed.length){timed.forEach(item=>{const b=document.createElement('button');b.className='lyric-line';b.type='button';b.textContent=item.text;b.addEventListener('click',()=>{if(window.spotifyPlayer?.seek)window.spotifyPlayer.seek(Math.round(item.time*1000));});lines.appendChild(b);});status.textContent='SYNKRONISEREDE SANGTEKSTER';return;}
+  if(plain){const p=document.createElement('div');p.id='lyrics-empty';p.textContent='Synkroniserede sangtekster findes ikke til dette nummer.';lines.appendChild(p);status.textContent='INGEN TIDSKODER';return;}
   lines.innerHTML='<div id="lyrics-empty">Ingen sangtekster blev fundet til dette nummer.</div>';
  }
  async function refreshTrack(force=false){
@@ -5915,8 +5956,10 @@ if ("serviceWorker" in navigator) {
   const seconds=(Number(window.position)||0)/1000;
   let next=-1;for(let i=0;i<timed.length;i++){if(timed[i].time<=seconds)next=i;else break;}
   if(next===active)return;active=next;
-  const nodes=lines.querySelectorAll('.lyric-line');nodes.forEach((node,i)=>{node.classList.toggle('active',i===active);node.classList.toggle('past',i<active);});
-  if(active>=0)nodes[active]?.scrollIntoView({block:'center',behavior:'smooth'});
+  const nodes=lines.querySelectorAll('.lyric-line');
+  nodes.forEach((node,i)=>{node.classList.toggle('active',i===active);node.classList.toggle('past',i<active);node.classList.toggle('future',i>active);});
+  if(active>=0){const current=nodes[active];current?.scrollIntoView({block:'center',behavior:'smooth'});current?.classList.remove('lyric-enter');void current?.offsetWidth;current?.classList.add('lyric-enter');}
+  paintPlayback();
  }
  const titleNode=$('title');if(titleNode)new MutationObserver(()=>{if(screen.classList.contains('active'))refreshTrack();}).observe(titleNode,{childList:true,subtree:true,characterData:true});
  setInterval(()=>{if(screen.classList.contains('active')){refreshTrack();syncLine();}},500);
