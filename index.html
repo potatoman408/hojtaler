@@ -6052,7 +6052,7 @@ $('lyrics-back')?.addEventListener('click',event=>{
   if(!screen.classList.contains('active')||!timed.length)return;
   const seconds=(Number(window.position)||0)/1000;
   let next=-1;for(let i=0;i<timed.length;i++){if(timed[i].time<=seconds)next=i;else break;}
-  if(next===active)return;active=next;
+  if(next===active){paintPlayback();return;}active=next;
   const nodes=lines.querySelectorAll('.lyric-line');
   nodes.forEach((node,i)=>{node.classList.toggle('active',i===active);node.classList.toggle('past',i<active);node.classList.toggle('future',i>active);});
   if(active>=0){const current=nodes[active];current?.scrollIntoView({block:'center',behavior:'smooth'});current?.classList.remove('lyric-enter');void current?.offsetWidth;current?.classList.add('lyric-enter');}
