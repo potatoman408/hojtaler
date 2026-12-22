@@ -2778,6 +2778,42 @@ body.idle #player-color-glow{
 @media(max-width:700px){#lyrics-play-toggle{width:42px;height:42px}#lyrics-lines .lyric-line{font-size:clamp(30px,8vw,48px);letter-spacing:-1px;padding:12px 4px}.lyrics-stage,#lyrics-lines{min-height:42vh}.lyrics-stage::before{width:78vw}.lyrics-stage::after{width:58vw}}
 @media(prefers-reduced-motion:reduce){#lyrics-lines .lyric-line,.lyrics-stage::before,.lyrics-stage::after{animation:none;transition:none}}
 
+
+/* Cleaner lyrics mode: keep navigation available during standby */
+#screen-lyrics{padding:calc(18px + env(safe-area-inset-top)) 22px calc(18px + env(safe-area-inset-bottom))}
+#screen-lyrics .lyrics-heading{margin:0 auto 10px;width:min(760px,100%);gap:12px}
+#screen-lyrics .lyrics-heading-copy,
+#screen-lyrics .lyrics-equalizer,
+#screen-lyrics #lyrics-track,
+#screen-lyrics #lyrics-status,
+#screen-lyrics .lyrics-footer{display:none!important}
+#screen-lyrics .lyrics-shell{min-height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center}
+#screen-lyrics .lyrics-heading{position:absolute;top:calc(16px + env(safe-area-inset-top));left:0;right:0;justify-content:space-between}
+#screen-lyrics .lyrics-heading-spacer{flex:1}
+#screen-lyrics .lyrics-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#screen-lyrics #lyrics-lines{min-height:min(56vh,560px);height:min(56vh,560px)}
+#screen-lyrics #lyrics-back,#screen-lyrics #lyrics-play-toggle{width:44px;height:44px;opacity:.72;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.09)}
+#screen-lyrics #lyrics-back:hover,#screen-lyrics #lyrics-play-toggle:hover{opacity:1}
+/* Navigation is clickable above lyrics only while the screen is awake.
+   Normal body.idle rules still hide it completely in standby. */
+body:not(.idle) #screen-lyrics.active ~ #top-actions,
+body:not(.idle) #top-actions{z-index:40}
+#screen-lyrics.active{z-index:25}
+#screen-lyrics .lyrics-stage::before{width:min(72vw,540px);border-color:color-mix(in srgb,var(--lyrics-accent,var(--accent)) 27%,transparent);animation:lyricsOrbit 18s linear infinite,lyricsBreath 4s ease-in-out infinite alternate}
+#screen-lyrics .lyrics-stage::after{width:min(54vw,400px);border-width:2px;opacity:.48;animation:lyricsOrbit 26s linear infinite reverse,lyricsBreath 5s ease-in-out infinite alternate}
+#screen-lyrics .lyric-line.active{animation:lyricPop .58s cubic-bezier(.16,1,.3,1) both,lyricGlow 3s ease-in-out .6s infinite alternate}
+@keyframes lyricGlow{from{text-shadow:0 0 16px color-mix(in srgb,var(--lyrics-accent,var(--accent)) 22%,transparent);letter-spacing:-1.6px}to{text-shadow:0 0 44px color-mix(in srgb,var(--lyrics-accent,var(--accent)) 65%,transparent);letter-spacing:-.7px}}
+@keyframes lyricsBreath{from{scale:.94;opacity:.28}to{scale:1.06;opacity:.72}}
+#screen-lyrics .lyrics-ambient{opacity:.28;filter:blur(100px);animation:lyricsFloat 7s ease-in-out infinite alternate}
+@media(max-width:700px){
+ #screen-lyrics{padding-left:16px;padding-right:16px}
+ #screen-lyrics .lyrics-shell{min-height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #screen-lyrics #lyrics-lines{min-height:46vh;height:46vh}
+ #screen-lyrics .lyrics-stage::before{width:86vw}
+ #screen-lyrics .lyrics-stage::after{width:66vw}
+}
+@media(prefers-reduced-motion:reduce){#screen-lyrics .lyrics-stage::before,#screen-lyrics .lyrics-stage::after,#screen-lyrics .lyric-line.active{animation:none}}
+
 </style>
 
 </head>
@@ -4429,7 +4465,7 @@ if ("serviceWorker" in navigator) {
   const byId = id => document.getElementById(id);
 
   function hideScreens(){
-    ["screen-home","screen-settings","screen-search","screen-liked"].forEach(id => {
+    ["screen-home","screen-settings","screen-search","screen-liked","screen-lyrics"].forEach(id => {
       byId(id)?.classList.remove("active");
     });
     byId("overlay")?.classList.remove("open");
