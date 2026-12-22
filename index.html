@@ -1740,6 +1740,41 @@ body.animations-off *::after{
 #lyrics-empty{color:var(--muted);line-height:1.6;padding:25px 0}
 @media(max-width:700px){#screen-lyrics{padding-left:20px;padding-right:20px}.lyric-line{font-size:27px}}
 
+
+/* Lyrics controls, true standby focus and responsive playback layout */
+#screen-lyrics{z-index:45}
+#screen-lyrics .lyrics-shell{position:relative;z-index:1}
+#lyrics-back,#lyrics-play-toggle{position:relative;z-index:5;flex:0 0 44px;pointer-events:auto;touch-action:manipulation}
+#lyrics-play-toggle{width:44px;min-width:44px;height:44px}
+#lyrics-back{width:42px;min-width:42px;flex:0 0 42px}
+.lyrics-ambient.ambient-two{background:var(--lyrics-glow,var(--lyrics-accent,var(--accent)))}
+#screen-lyrics::before{opacity:.22}
+body.idle #screen-lyrics .lyrics-heading,
+body.idle #screen-lyrics #lyrics-track,
+body.idle #screen-lyrics #lyrics-status,
+body.idle #screen-lyrics .lyrics-footer,
+body.idle #screen-lyrics .lyrics-ambient{display:none!important}
+body.idle #screen-lyrics{padding:0;overflow:hidden}
+body.idle #screen-lyrics .lyrics-shell,
+body.idle #screen-lyrics .lyrics-stage,
+body.idle #screen-lyrics #lyrics-lines{min-height:100dvh;height:100dvh;width:100%;margin:0;padding:0}
+body.idle #screen-lyrics .lyrics-stage{display:flex;align-items:center;justify-content:center}
+body.idle #screen-lyrics #lyrics-lines{display:block}
+body.idle #screen-lyrics #lyrics-lines .lyric-line{display:none!important}
+body.idle #screen-lyrics #lyrics-lines .lyric-line.active{display:block!important;position:absolute;inset:50% auto auto 50%;width:90%;max-width:900px;transform:translate(-50%,-50%);visibility:visible;opacity:1;filter:none;pointer-events:none;font-size:clamp(28px,6vw,58px);text-align:center}
+body.idle #screen-lyrics #lyrics-empty{display:none!important}
+#controls{width:100%;min-width:0;gap:clamp(12px,4vw,34px)}
+#controls .ctrl{flex:0 1 48px;min-width:0}
+#controls #play{flex:0 0 66px;width:66px;min-width:66px;height:66px;aspect-ratio:1/1}
+#controls #play svg{flex:0 0 31px;width:31px;height:31px}
+@media(max-width:700px){
+ #controls{gap:clamp(8px,3.8vw,20px);justify-content:space-between}
+ #controls .ctrl:not(#play){width:44px;height:44px;padding:8px;flex:0 0 44px}
+ #controls #play{width:62px;min-width:62px;height:62px;flex:0 0 62px}
+ #controls .ctrl svg{width:25px;height:25px;max-width:100%}
+ #controls #play svg{width:29px;height:29px}
+}
+
 </style>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -5932,23 +5967,39 @@ if ("serviceWorker" in navigator) {
    playToggle?.classList.toggle('is-playing',playing);
    playToggle?.setAttribute('aria-label',playing?'Sæt sang på pause':'Start sangen');
   }
+  // Brug den samme afspilningsknap som hovedafspilleren, så Spotify
+  // kun styres ét sted, og den rigtige afspilningsstatus opdateres.
   playToggle?.addEventListener('click',()=>{
-   if(!window.spotifyPlayer?.togglePlay)return;
-   window.spotifyPlayer.togglePlay();
-   window.isPlaying=!window.isPlaying;
-   paintPlayback();
+   const mainPlay=$('play');
+   if(mainPlay) mainPlay.click();
+   else if(window.spotifyPlayer?.togglePlay) window.spotifyPlayer.togglePlay();
   });
   paintPlayback();
-$('lyrics-back')?.addEventListener('click',()=>{
-   screen.classList.remove('active');
-   if(typeof window.speakerfyPlayer==='function')window.speakerfyPlayer();
+$('lyrics-back')?.addEventListener('click',event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   if(typeof window.speakerfyPlayer==='function') window.speakerfyPlayer();
+   else screen.classList.remove('active');
   });
- function moodColor(name){
-  const t=(name||'').toLowerCase();
-  if(/sad|alone|night|blue|rain|hurt|cry/.test(t))return '#568cff';
-  if(/love|heart|romance|kiss/.test(t))return '#ff5795';
-  if(/party|dance|club|fire|energy/.test(t))return '#ff9b35';
-  if(/dream|calm|slow|sleep/.test(t))return '#a78bfa';
+ async function albumColor(src){
+  if(!src)return null;
+  try{
+   const img=new Image();
+   img.crossOrigin='anonymous';
+   img.src=src;
+   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
+   const canvas=document.createElement('canvas');canvas.width=24;canvas.height=24;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,24,24);
+   const pixels=ctx.getImageData(0,0,24,24).data;let r=0,g=0,b=0,n=0;
+   for(let i=0;i<pixels.length;i+=4){if(pixels[i+3]<100)continue;r+=pixels[i];g+=pixels[i+1];b+=pixels[i+2];n++;}
+   if(!n)return null;
+   r=Math.round(r/n);g=Math.round(g/n);b=Math.round(b/n);
+   const max=Math.max(r,g,b),min=Math.min(r,g,b);
+   if(max-min<22){r=Math.min(255,r+35);g=Math.min(255,g+35);b=Math.min(255,b+35);}
+   return 'rgb('+r+' '+g+' '+b+')';
+  }catch{return null;}
+ }
+ function moodColor(){
   return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#1db954';
  }
  function parseLrc(value){
@@ -5972,7 +6023,17 @@ $('lyrics-back')?.addEventListener('click',()=>{
   const art=$('album')?.src||'';
   if(!title||title==='—')return;
   $('lyrics-track-title').textContent=title;$('lyrics-track-artist').textContent=artist;$('lyrics-art').src=art;
-  document.documentElement.style.setProperty('--lyrics-accent',moodColor(title+' '+artist));
+  const colorRequest=art;
+  albumColor(art).then(color=>{
+   if(color && $('album')?.src===colorRequest){
+    document.documentElement.style.setProperty('--lyrics-accent',color);
+    document.documentElement.style.setProperty('--lyrics-glow',color);
+   }
+  });
+  if(!art){
+   document.documentElement.style.setProperty('--lyrics-accent',moodColor());
+   document.documentElement.style.setProperty('--lyrics-glow',moodColor());
+  }
   const key=title+'|'+artist;
   if(!force&&key===currentKey)return;
   currentKey=key;timed=[];plain='';lines.innerHTML='<div id="lyrics-empty">Finder sangtekster…</div>';status.textContent='Søger efter '+title+'…';
@@ -5991,7 +6052,7 @@ $('lyrics-back')?.addEventListener('click',()=>{
   if(!screen.classList.contains('active')||!timed.length)return;
   const seconds=(Number(window.position)||0)/1000;
   let next=-1;for(let i=0;i<timed.length;i++){if(timed[i].time<=seconds)next=i;else break;}
-  if(next===active)return;active=next;
+  if(next===active){paintPlayback();return;}active=next;
   const nodes=lines.querySelectorAll('.lyric-line');
   nodes.forEach((node,i)=>{node.classList.toggle('active',i===active);node.classList.toggle('past',i<active);node.classList.toggle('future',i>active);});
   if(active>=0){const current=nodes[active];current?.scrollIntoView({block:'center',behavior:'smooth'});current?.classList.remove('lyric-enter');void current?.offsetWidth;current?.classList.add('lyric-enter');}
