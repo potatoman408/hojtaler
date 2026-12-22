@@ -2849,6 +2849,24 @@ body:not(.idle) #top-actions{z-index:40}
 }
 @media(prefers-reduced-motion:reduce){#screen-lyrics .lyrics-stage::before,#screen-lyrics .lyrics-stage::after,#screen-lyrics .lyric-line.active{animation:none}}
 
+
+/* Vis kun den nederste "Spiller nu"-bjælke på Hjem og Indstillinger */
+#now-playing-popup{
+  opacity:0 !important;
+  pointer-events:none !important;
+  transform:translate3d(0,12px,0) scale(.98) !important;
+}
+body:has(#screen-home.active) #now-playing-popup,
+body:has(#screen-settings.active) #now-playing-popup{
+  opacity:1 !important;
+  pointer-events:auto !important;
+  transform:translate3d(0,0,0) scale(1) !important;
+}
+body.idle #now-playing-popup{
+  opacity:0 !important;
+  pointer-events:none !important;
+}
+
 </style>
 
 </head>
