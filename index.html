@@ -3306,19 +3306,34 @@ function base64url(buffer){
 
 async function startLogin(){
   const verifier = randomString(64);
-  sessionStorage.setItem("speakerfy_pkce_verifier", verifier);
-
   const challenge = base64url(await sha256(verifier));
+  const isAndroidTV = !!window.SpeakerfyNative;
+
+  const redirectUri = isAndroidTV
+    ? "speakerfy://callback"
+    : REDIRECT_URI;
+
+  if(!isAndroidTV){
+    sessionStorage.setItem("speakerfy_pkce_verifier", verifier);
+  }
+
   const params = new URLSearchParams({
     client_id: CLIENT_ID,
     response_type: "code",
-    redirect_uri: REDIRECT_URI,
+    redirect_uri: redirectUri,
     scope: SCOPES,
     code_challenge_method: "S256",
     code_challenge: challenge
   });
 
-  location.href = "https://accounts.spotify.com/authorize?" + params;
+  const authUrl =
+    "https://accounts.spotify.com/authorize?" + params.toString();
+
+  if(isAndroidTV){
+    window.SpeakerfyNative.startSpotifyLogin(authUrl, verifier);
+  }else{
+    location.href = authUrl;
+  }
 }
 
 el.loginButton.addEventListener("click", startLogin);
