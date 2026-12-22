@@ -6050,7 +6050,8 @@ $('lyrics-back')?.addEventListener('click',event=>{
  }
  function syncLine(){
   if(!screen.classList.contains('active')||!timed.length)return;
-  const seconds=(Number(window.position)||0)/1000;
+  const LYRICS_LEAD_MS=250; // Vis teksten 250 ms før Spotify-positionen.
+  const seconds=((Number(window.position)||0)+LYRICS_LEAD_MS)/1000;
   let next=-1;for(let i=0;i<timed.length;i++){if(timed[i].time<=seconds)next=i;else break;}
   if(next===active){paintPlayback();return;}active=next;
   const nodes=lines.querySelectorAll('.lyric-line');
@@ -6062,5 +6063,52 @@ $('lyrics-back')?.addEventListener('click',event=>{
  setInterval(()=>{if(screen.classList.contains('active')){refreshTrack();syncLine();}},500);
 })();
 </script>
+
+<script id="speakerfy-wake-lock">
+(()=> {
+  let screenLock = null;
+  let retryTimer = null;
+
+  async function releaseScreenLock(){
+    if(screenLock){
+      try{ await screenLock.release(); }catch{}
+      screenLock = null;
+    }
+  }
+
+  async function updateScreenLock(){
+    const playing = !!window.isPlaying;
+    const supported = 'wakeLock' in navigator;
+
+    if(!playing || document.visibilityState !== 'visible' || !supported){
+      await releaseScreenLock();
+      return;
+    }
+
+    if(screenLock && !screenLock.released) return;
+
+    try{
+      screenLock = await navigator.wakeLock.request('screen');
+      screenLock.addEventListener('release',()=>{
+        screenLock = null;
+      },{once:true});
+    }catch(error){
+      screenLock = null;
+      // Browseren kan afvise wake lock, fx ved lavt batteri.
+      console.debug('Speakerfy: skærmlås kunne ikke aktiveres.',error);
+    }
+  }
+
+  document.addEventListener('visibilitychange',updateScreenLock);
+  window.addEventListener('pageshow',updateScreenLock);
+  window.addEventListener('pagehide',releaseScreenLock);
+
+  // Spotify-status opdateres af afspilleren. Følg den, så skærmen
+  // kun holdes tændt, mens der faktisk afspilles musik.
+  updateScreenLock();
+  retryTimer = setInterval(updateScreenLock,1000);
+})();
+</script>
+
 </body>
 </html>
