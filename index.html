@@ -3262,6 +3262,8 @@ function setupSpotify(){
       volume:.6
     });
 
+    window.spotifyPlayer = spotifyPlayer;
+
     spotifyPlayer.addListener("ready", ({device_id}) => {
       deviceId = device_id;
       setStatus("Speakerfy klar");
@@ -3317,6 +3319,8 @@ function updatePlayer(state){
 
   position = state.position;
   duration = state.duration;
+  window.position = position;
+  window.duration = duration;
 
   el.title.textContent = track.name;
   el.artist.textContent = track.artists.map(a => a.name).join(", ");
@@ -3350,6 +3354,8 @@ function updatePlayer(state){
 
     progressTimer = setInterval(() => {
       position = Math.min(duration, startPosition + (Date.now() - startedAt));
+      window.position = position;
+      window.duration = duration;
       updateProgress();
     }, 250);
   }
